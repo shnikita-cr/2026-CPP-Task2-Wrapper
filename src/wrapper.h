@@ -20,7 +20,7 @@ class Wrapper {
 public:
     template <typename Object, typename Return, typename... Args>
     Wrapper(Object* object, Return (Object::*method)(Args...), ArgumentMap defaults,
-            std::vector<std::string> argument_order = {})
+            const std::vector<std::string>& argument_order = {})
         : invoke_() {
         if (object == nullptr || method == nullptr) {
             throw std::invalid_argument("Wrapper requires a valid object and method");
@@ -39,7 +39,7 @@ public:
 
     template <typename Object, typename Return, typename... Args>
     Wrapper(Object* object, Return (Object::*method)(Args...) const, ArgumentMap defaults,
-            std::vector<std::string> argument_order = {})
+            const std::vector<std::string>& argument_order = {})
         : invoke_() {
         if (object == nullptr || method == nullptr) {
             throw std::invalid_argument("Wrapper requires a valid object and method");
@@ -181,15 +181,28 @@ private:
                                      const ArgumentMap& overrides,
                                      std::tuple<Args...>*,
                                      std::index_sequence<Indices...>) {
+        validate_overrides(defaults, overrides);
+        auto values = make_argument_values<Args...>(names, defaults, overrides,
+                                                    std::index_sequence<Indices...>{});
+        return invoke_with_arguments<Args...>(object, method, values);
+    }
+
+    static void validate_overrides(const ArgumentMap& defaults,
+                                   const ArgumentMap& overrides) {
         for (const auto& item : overrides) {
             if (defaults.find(item.first) == defaults.end()) {
                 throw std::invalid_argument("Unknown argument: " + item.first);
             }
         }
+    }
 
-        auto values = std::make_tuple(
+    template <typename... Args, std::size_t... Indices>
+    static auto make_argument_values(const std::vector<std::string>& names,
+                                     const ArgumentMap& defaults,
+                                     const ArgumentMap& overrides,
+                                     std::index_sequence<Indices...>) {
+        return std::make_tuple(
             parse_value<Args>(value_for(names[Indices], defaults, overrides))...);
-        return invoke_with_arguments<Args...>(object, method, values);
     }
 
     template <typename... Args, typename Object, typename Method, typename... Values>
