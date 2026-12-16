@@ -1,3 +1,4 @@
+#pragma once
 #include "Wrapper.h"
 
 class Engine
