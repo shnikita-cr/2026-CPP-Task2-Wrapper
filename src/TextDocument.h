@@ -78,7 +78,7 @@ public:
                 ++num;
             }
             else {
-                result += "\n";
+                result.push_back('\n');
             }
         }
         m_text = result;
